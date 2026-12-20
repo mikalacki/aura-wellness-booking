@@ -1,9 +1,19 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarCheck, Clock, ShieldCheck, ArrowRight } from 'lucide-react'
-import { mockServices } from '../data/mockServices'
+import { getActiveServices } from '../services/servicesService'
+import type { Service } from '../types'
 
 export function HomePage() {
-  const featured = mockServices.slice(0, 3)
+  const [featured, setFeatured] = useState<Service[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    getActiveServices()
+      .then((data) => setFeatured(data.slice(0, 3)))
+      .catch(() => setFeatured([]))
+      .finally(() => setLoading(false))
+  }, [])
 
   return (
     <div>
@@ -66,26 +76,38 @@ export function HomePage() {
           </Link>
         </div>
 
-        <div className="mt-6 grid gap-6 md:grid-cols-3">
-          {featured.map((service) => (
-            <div key={service.id} className="flex flex-col justify-between rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
-              <div>
-                <div className="flex items-center justify-between text-xs text-stone-500">
-                  <span>{service.durationMinutes} min</span>
-                  <span className="font-semibold text-emerald-700">€{service.priceEur}</span>
+        {loading ? (
+          <div className="mt-6 grid gap-6 md:grid-cols-3">
+            {[1, 2, 3].map((n) => (
+              <div key={n} className="h-48 animate-pulse rounded-2xl border border-stone-200 bg-stone-100" />
+            ))}
+          </div>
+        ) : featured.length === 0 ? (
+          <p className="mt-6 text-sm text-stone-500">
+            No active treatments found yet. Add services in the Admin panel.
+          </p>
+        ) : (
+          <div className="mt-6 grid gap-6 md:grid-cols-3">
+            {featured.map((service) => (
+              <div key={service.id} className="flex flex-col justify-between rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
+                <div>
+                  <div className="flex items-center justify-between text-xs text-stone-500">
+                    <span>{service.durationMinutes} min</span>
+                    <span className="font-semibold text-emerald-700">€{service.priceEur}</span>
+                  </div>
+                  <h3 className="mt-2 text-lg font-semibold text-stone-900">{service.name}</h3>
+                  <p className="mt-2 text-sm text-stone-600">{service.description}</p>
                 </div>
-                <h3 className="mt-2 text-lg font-semibold text-stone-900">{service.name}</h3>
-                <p className="mt-2 text-sm text-stone-600">{service.description}</p>
+                <Link
+                  to={`/booking?service=${service.id}`}
+                  className="mt-5 inline-flex items-center justify-center rounded-xl bg-stone-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-stone-800"
+                >
+                  Book this treatment
+                </Link>
               </div>
-              <Link
-                to={`/booking?service=${service.id}`}
-                className="mt-5 inline-flex items-center justify-center rounded-xl bg-stone-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-stone-800"
-              >
-                Book this treatment
-              </Link>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   )

@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { CalendarDays, Check, LogOut, RefreshCw, Trash2, X } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
@@ -114,6 +115,13 @@ export function AdminDashboardPage() {
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             Refresh
           </button>
+          <Link
+  to="/admin/services"
+  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-medium text-white hover:bg-emerald-800"
+>
+  Manage Services
+</Link>
+
           <button
             onClick={logout}
             className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50"

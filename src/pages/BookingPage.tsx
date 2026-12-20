@@ -1,15 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
 import { CalendarDays, CheckCircle2, Clock } from 'lucide-react'
-import { mockServices } from '../data/mockServices'
 import {
   WORKING_HOURS,
   calculateEndTime,
   createBooking,
   getBookingsByDate,
 } from '../services/bookingsService'
+import { getActiveServices } from '../services/servicesService'
 import { sendBookingEmail } from '../services/emailService'
-import type { Booking } from '../types'
+import type { Booking, Service } from '../types'
 
 function getTodayIso(): string {
   const now = new Date()
@@ -21,9 +21,11 @@ function getTodayIso(): string {
 
 export function BookingPage() {
   const [searchParams] = useSearchParams()
-  const initialServiceId = searchParams.get('service') || mockServices[0].id
+  const preselectedId = searchParams.get('service') || ''
 
-  const [serviceId, setServiceId] = useState(initialServiceId)
+  const [services, setServices] = useState<Service[]>([])
+  const [loadingServices, setLoadingServices] = useState(true)
+  const [serviceId, setServiceId] = useState('')
   const [date, setDate] = useState(getTodayIso())
   const [startTime, setStartTime] = useState('')
   const [clientName, setClientName] = useState('')
@@ -37,8 +39,22 @@ export function BookingPage() {
   const [error, setError] = useState('')
   const [submittedId, setSubmittedId] = useState('')
 
-  const selectedService =
-    mockServices.find((s) => s.id === serviceId) ?? mockServices[0]
+  useEffect(() => {
+    getActiveServices()
+      .then((data) => {
+        setServices(data)
+        if (data.length > 0) {
+          const match = data.find((s) => s.id === preselectedId)
+          setServiceId(match ? match.id : data[0].id)
+        }
+      })
+      .catch(() => {
+        setError('Could not load treatments. Check Firestore rules and connection.')
+      })
+      .finally(() => setLoadingServices(false))
+  }, [preselectedId])
+
+  const selectedService = services.find((s) => s.id === serviceId) ?? services[0]
 
   useEffect(() => {
     let active = true
@@ -70,6 +86,10 @@ export function BookingPage() {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
+    if (!selectedService) {
+      setError('No treatment selected.')
+      return
+    }
     if (!startTime) {
       setError('Please select a time slot.')
       return
@@ -111,6 +131,31 @@ export function BookingPage() {
     } finally {
       setSubmitting(false)
     }
+  }
+
+  if (loadingServices) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-16 text-center text-sm text-stone-500">
+        Loading treatments...
+      </div>
+    )
+  }
+
+  if (!selectedService) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-16 text-center sm:px-6">
+        <h1 className="text-2xl font-bold text-stone-900">No Services Available</h1>
+        <p className="mt-2 text-sm text-stone-600">
+          Please add active treatments in the Admin panel before booking.
+        </p>
+        <Link
+          to="/admin/services"
+          className="mt-5 inline-block rounded-full bg-emerald-700 px-5 py-2 text-sm font-medium text-white hover:bg-emerald-800"
+        >
+          Go to Admin Services
+        </Link>
+      </div>
+    )
   }
 
   if (submittedId) {
@@ -176,7 +221,7 @@ export function BookingPage() {
               onChange={(e) => setServiceId(e.target.value)}
               className="mt-2 w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-emerald-700"
             >
-              {mockServices.map((s) => (
+              {services.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name} — {s.durationMinutes} min (€{s.priceEur})
                 </option>

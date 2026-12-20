@@ -7,6 +7,7 @@ import { ServicesPage } from './pages/ServicesPage'
 import { PricingPage } from './pages/PricingPage'
 import { BookingPage } from './pages/BookingPage'
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage'
+import { AdminServicesPage } from './pages/admin/AdminServicesPage'
 
 export function App() {
   return (
@@ -21,6 +22,7 @@ export function App() {
               <Route path="/pricing" element={<PricingPage />} />
               <Route path="/booking" element={<BookingPage />} />
               <Route path="/admin" element={<AdminDashboardPage />} />
+              <Route path="/admin/services" element={<AdminServicesPage />} />
             </Routes>
           </main>
           <Footer />
